@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Love at First Side</title>
+<meta name="claude:search" content="A matchmaking game about quadrilaterals for geometry students. Players act as matchmaker at an animated masquerade mixer where cloaked parallelograms, rectangles, rhombuses and squares drop clues about their properties, then work the door as a bouncer against kites and trapezoids, and finish by building the quadrilateral family tree. Plum-and-pink party venue with cartoon shape characters.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1c1030; --deep:#140a24; --panel:#291943; --panel2:#35225a; --line:#4b3577;
+  --ink:#fbf4ff; --muted:#c9b8e6; --pink:#ff4f9a; --pink2:#ff86bd; --gold:#ffcf4d;
+  --good:#4fe0a0; --bad:#ff6470; --paper:#fff8ec; --paperInk:#2a1840;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito",system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,h4{font-family:"Fredoka","Nunito",sans-serif;line-height:1.1;margin:0}
+button{font:700 16px/1.2 "Nunito",system-ui,sans-serif;cursor:pointer;border:0;border-radius:12px;padding:.7em 1.1em;min-height:44px;background:var(--pink);color:#fff;transition:transform .1s,filter .15s}
+button:hover:not(:disabled){filter:brightness(1.1)}
+button:active:not(:disabled){transform:scale(.97)}
+button:focus-visible,.row:focus-visible,.guest:focus-visible,.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.ghost{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+button.gold{background:var(--gold);color:#3a2300}
+button:disabled{opacity:.45;cursor:not-allowed}
+.muted{color:var(--muted)}
+
+#app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh}
+header{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(--deep);border-bottom:2px solid var(--line);flex-wrap:wrap}
+header h1{font-size:22px;color:var(--pink)}
+header h1 span{color:var(--gold)}
+#nightLabel{font-weight:800;color:var(--gold)}
+#hdrRight{margin-left:auto;display:flex;gap:10px;align-items:center}
+#scoreBox{font-family:"Fredoka";font-size:22px;font-weight:700;min-width:120px;text-align:right;position:relative}
+#scoreBox small{font-size:13px;color:var(--muted);font-family:"Nunito";font-weight:700}
+#cheatBtn{padding:.5em .9em}
+
+.view{display:none;min-height:0;height:100%}
+.view.on{display:grid}
+
+/* ---------- Mixer ---------- */
+#mixerView{grid-template-columns:minmax(0,1fr) 340px}
+#stage{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+#venue{position:relative;overflow:hidden;isolation:isolate;
+  background:
+    radial-gradient(circle at 50% 120%, #4a2a6d 0 30%, transparent 60%),
+    linear-gradient(#24143d 0 22%, #2f1b4f 22% 100%);}
+#venue .lights{position:absolute;inset:0 0 auto 0;height:40px;pointer-events:none;
+  background:radial-gradient(circle,#ffe08a 0 3px,transparent 4px) 0 14px/46px 20px repeat-x;filter:drop-shadow(0 0 5px #ffcf4d)}
+#venue .lights::before{content:"";position:absolute;left:0;right:0;top:6px;height:22px;border-bottom:2px solid #6c4f99;border-radius:0 0 50% 50%/0 0 100% 100%}
+#venue .floor{position:absolute;left:18%;right:18%;bottom:6%;height:34%;border-radius:50%;
+  background:repeating-conic-gradient(#ff4f9a22 0 25%, #7a5cff22 0 50%) 0 0/48px 48px;box-shadow:0 0 60px #ff4f9a33 inset}
+#venue .bar{position:absolute;right:0;top:26%;width:30px;height:46%;background:#5b3b2a;border-radius:8px 0 0 8px;box-shadow:-4px 0 0 #7a5238}
+#venue .sign{position:absolute;left:16px;top:44px;font-family:"Fredoka";font-weight:700;color:var(--pink2);font-size:15px;opacity:.8;text-shadow:0 0 10px var(--pink)}
+
+.guest{position:absolute;left:0;top:0;width:72px;cursor:pointer;user-select:none;will-change:transform;text-align:center}
+.guest svg{display:block;margin:0 auto;filter:drop-shadow(0 4px 4px #0006);transition:transform .2s}
+.guest:hover svg{transform:translateY(-4px) scale(1.06)}
+.guest .tag{display:inline-block;margin-top:2px;padding:1px 8px;border-radius:999px;background:var(--paper);color:var(--paperInk);font-weight:800;font-size:13px;white-space:nowrap;box-shadow:0 2px 0 #0004}
+.guest .guessChip{display:block;font-size:11px;color:var(--gold);font-weight:800;height:14px}
+.guest.sel svg{filter:drop-shadow(0 0 6px var(--gold)) drop-shadow(0 0 2px var(--gold))}
+.guest.sel .tag{background:var(--gold)}
+.guest.viewing .tag{outline:2px solid var(--pink)}
+.guest.leaving{transition:opacity 1s;opacity:0;pointer-events:none}
+.guest .bubble{position:absolute;bottom:100%;left:50%;transform:translateX(-50%) scale(.6);opacity:0;transform-origin:bottom center;
+  width:max-content;max-width:230px;background:#fff;color:var(--paperInk);border-radius:14px;padding:7px 10px;font-size:14px;font-weight:700;line-height:1.3;
+  box-shadow:0 4px 0 #0005;transition:opacity .2s,transform .2s;pointer-events:none;text-align:left;margin-bottom:4px}
+.guest .bubble::after{content:"";position:absolute;top:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:#fff}
+.guest .bubble.show{opacity:1;transform:translateX(-50%) scale(1)}
+.guest .bubble.l{left:0;transform:none}.guest .bubble.l::after{left:30px}
+.guest .bubble.r{left:auto;right:0;transform:none}.guest .bubble.r::after{left:auto;right:23px}
+.eye{animation:blink 4s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.eye{transform-box:fill-box;transform-origin:center}
+
+#feed{background:var(--deep);border-top:2px solid var(--line);padding:6px 14px;min-height:86px;font-size:14px}
+#feed h4{font-size:13px;color:var(--muted);font-family:"Nunito";font-weight:800;margin-bottom:2px}
+#feed div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#feed b{color:var(--gold)}
+
+#panel{background:var(--panel);border-left:2px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
+#tray{padding:12px;border-bottom:2px solid var(--line);background:var(--panel2)}
+#tray h3{font-size:16px;margin-bottom:8px}
+.slots{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin-bottom:8px}
+.slot{background:var(--deep);border:2px dashed var(--line);border-radius:10px;padding:8px 6px;text-align:center;font-weight:800;font-size:14px;min-height:40px}
+.slot.full{border-style:solid;border-color:var(--gold);color:var(--gold)}
+.slot small{display:block;font-weight:700;color:var(--muted);font-size:12px}
+.heartIcon{color:var(--pink);font-size:22px}
+#trayBtns{display:flex;gap:8px}#trayBtns button{flex:1}
+#panelBody{overflow-y:auto;padding:12px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--panel2);margin-bottom:6px;cursor:pointer}
+.row:hover{background:#432c6e}
+.row.sel{box-shadow:inset 0 0 0 2px var(--gold)}
+.dot{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 2px #0005}
+.row .want{grid-column:2/4;font-size:13px;color:var(--pink2);font-weight:700;margin-top:-4px}
+.cc{font-size:13px;color:var(--muted);font-weight:800;white-space:nowrap}
+.gchip{font-size:11px;background:var(--gold);color:#3a2300;border-radius:6px;padding:1px 5px;margin-left:4px;font-weight:800}
+.pname{display:flex;align-items:center;gap:8px;font-family:"Fredoka";font-size:24px;font-weight:700;margin:8px 0}
+.wantBox{background:#ff4f9a22;border:2px solid var(--pink);border-radius:12px;padding:8px 10px;margin-bottom:10px;font-weight:700}
+.clues{margin:6px 0 12px;padding-left:22px}
+.clues li{margin-bottom:6px;background:var(--paper);color:var(--paperInk);padding:6px 9px;border-radius:10px;font-weight:700;font-size:14px}
+.clues li::marker{color:var(--gold);font-weight:800}
+.guessRow{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 12px}
+.guessRow button{padding:.4em .6em;min-height:36px;font-size:13px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line)}
+.guessRow button.on{background:var(--gold);color:#3a2300}
+.stack>*+*{margin-top:8px}
+.stack button{width:100%}
+.back{background:none;color:var(--muted);padding:0;min-height:32px}
+#matchesBox{border-top:2px solid var(--line);padding:8px 12px;max-height:150px;overflow-y:auto;font-size:13px}
+#matchesBox h4{font-size:14px;margin-bottom:4px}
+.couple{display:flex;align-items:center;gap:4px;margin:3px 0;font-weight:700}
+.couple svg{flex:none}
+
+.heartFx{position:absolute;pointer-events:none;font-size:22px;animation:floatUp 1.6s ease-out forwards;z-index:50}
+@keyframes floatUp{to{transform:translateY(-90px) scale(1.5);opacity:0}}
+.pointsFx{position:absolute;right:0;top:100%;font-family:"Fredoka";font-weight:700;animation:pts 1.4s ease-out forwards;pointer-events:none}
+@keyframes pts{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(24px)}}
+
+/* ---------- Bouncer ---------- */
+#bouncerView{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);background:
+  linear-gradient(90deg,#1c1030 0 calc(100% - 8px),#0000) ,#1c1030}
+.door{position:relative;display:grid;place-items:center;padding:20px;background:
+  radial-gradient(ellipse at 50% 0%,#ff4f9a30,transparent 60%),#22133b;border-right:2px solid var(--line);overflow:auto}
+.idCard{background:var(--paper);color:var(--paperInk);border-radius:20px;padding:18px;width:min(460px,100%);box-shadow:0 10px 0 #0006, 0 0 0 6px #ffffff10;position:relative}
+.idCard .hdr{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px dashed #e3cfe8;padding-bottom:8px;margin-bottom:10px}
+.idCard .hdr h2{font-size:26px}
+.idCard .claim{background:var(--pink);color:#fff;border-radius:12px;padding:8px 12px;font-family:"Fredoka";font-size:20px;font-weight:600;text-align:center;margin-bottom:10px}
+.idCard .claim b{font-size:24px;letter-spacing:.02em}
+.selfie{display:block;margin:0 auto 8px;background:#fff;border-radius:14px;border:3px solid #f1dff5;width:100%;max-width:300px;height:auto}
+.facts{margin:0;padding-left:20px;font-weight:700}
+.rope{position:absolute;bottom:14px;left:20px;right:20px;height:10px;border-radius:10px;background:#b3123f;box-shadow:0 3px 0 #0006}
+.desk{padding:22px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.desk h2{font-size:28px;color:var(--gold)}
+.legend{background:var(--panel);border-radius:14px;padding:10px 12px;display:grid;gap:6px;font-size:14px;font-weight:700}
+.legend div{display:flex;align-items:center;gap:10px}
+.legend svg{flex:none;background:#fff;border-radius:8px}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice button{font-size:18px;padding:.9em}
+.reasons{display:grid;gap:8px}
+.reasons button{text-align:left;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line)}
+.feedback{border-radius:14px;padding:12px 14px;font-weight:700}
+.feedback.good{background:#4fe0a022;border:2px solid var(--good)}
+.feedback.bad{background:#ff647022;border:2px solid var(--bad)}
+.feedback.meh{background:#ffcf4d22;border:2px solid var(--gold)}
+.feedback h3{margin-bottom:4px}
+
+/* ---------- Finale ---------- */
+#finaleView{grid-template-rows:auto minmax(0,1fr);overflow:auto}
+.finHead{padding:14px 20px 4px}
+.finHead h2{font-size:28px;color:var(--gold)}
+.finBody{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:10px 20px 20px;min-height:0}
+#venn{width:100%;height:auto;background:var(--panel);border-radius:18px;cursor:crosshair;max-height:calc(100vh - 190px)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.card{background:var(--paper);color:var(--paperInk);border-radius:12px;padding:6px;text-align:center;font-weight:800;cursor:pointer;border:3px solid transparent;min-height:44px}
+.card.sel{border-color:var(--pink);transform:translateY(-3px)}
+.card.placed{opacity:.35}
+.card.locked{display:none}
+.card.wrong{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.toast{background:var(--panel2);border-radius:14px;padding:12px;margin-top:10px;font-weight:700;font-size:15px}
+.asn{max-width:720px;margin:20px auto;padding:0 20px;width:100%}
+.toastCard{background:var(--paper);color:var(--paperInk);border-radius:22px;padding:26px;text-align:center;box-shadow:0 10px 0 #0006}
+.toastCard .q{font-family:"Fredoka";font-size:30px;font-weight:600;margin:10px 0 18px}
+.asnBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.asnBtns button{font-size:18px}
+
+/* ---------- Overlay ---------- */
+#overlay{position:fixed;inset:0;background:#0a0514cc;display:none;place-items:center;z-index:100;padding:16px;overflow-y:auto}
+#overlay.on{display:grid}
+.modal{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:24px;width:min(640px,100%);box-shadow:0 20px 60px #000a;max-height:calc(100vh - 32px);overflow-y:auto}
+.modal h2{font-size:34px;color:var(--pink);margin-bottom:6px}
+.modal h3{font-size:20px;color:var(--gold);margin:14px 0 6px}
+.modal p{margin:.5em 0}
+.modal ul{padding-left:20px;margin:.4em 0}
+.modal li{margin:.25em 0}
+.btnRow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btnRow.c{justify-content:center}
+.hero{display:flex;justify-content:center;gap:6px;margin:4px 0 10px}
+table.cheat{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+table.cheat th,table.cheat td{padding:6px;border-bottom:1px solid var(--line);text-align:center}
+table.cheat td:first-child,table.cheat th:first-child{text-align:left}
+table.cheat td.y{color:var(--good);font-weight:800;font-size:18px}
+table.cheat td.n{color:#7d6a9e}
+.statGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}
+.stat{background:var(--panel2);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-family:"Fredoka";font-size:30px;color:var(--gold)}
+.stat span{font-size:13px;color:var(--muted);font-weight:700}
+.rank{font-family:"Fredoka";font-size:26px;color:var(--gold);text-align:center;margin:4px 0}
+.small{font-size:13px}
+.linkish{background:none;color:var(--muted);text-decoration:underline;padding:4px 6px;min-height:32px;font-size:14px}
+.typeBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.typeBtns button{display:flex;align-items:center;gap:10px;justify-content:center;font-size:18px}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  #app{height:auto;min-height:100vh}
+  #mixerView{grid-template-columns:1fr}
+  #venue{height:62vh;min-height:380px}
+  #panel{border-left:0;border-top:2px solid var(--line)}
+  #bouncerView,.finBody{grid-template-columns:1fr}
+  .door{border-right:0}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Love at First <span>Side</span></h1>
+    <div id="nightLabel"></div>
+    <div id="hdrRight">
+      <button id="cheatBtn" class="ghost">📋 Cheat sheet</button>
+      <div id="scoreBox"><small>Score</small> <span id="score">0</span></div>
+    </div>
+  </header>
+
+  <main style="min-height:0">
+    <section id="mixerView" class="view">
+      <div id="stage">
+        <div id="venue">
+          <div class="lights"></div>
+          <div class="sign">✨ The Parallel Lounge ✨</div>
+          <div class="floor"></div>
+          <div class="bar"></div>
+        </div>
+        <div id="feed"><h4>Overheard at the party…</h4><div id="feedLines"></div></div>
+      </div>
+      <aside id="panel">
+        <div id="tray"></div>
+        <div id="panelBody"></div>
+        <div id="matchesBox"><h4>💞 Matches made</h4><div id="matchesList" class="muted">None yet.</div></div>
+      </aside>
+    </section>
+
+    <section id="bouncerView" class="view">
+      <div class="door" id="doorArea"></div>
+      <div class="desk" id="deskArea"></div>
+    </section>
+
+    <section id="finaleView" class="view"></section>
+  </main>
+</div>
+<div id="overlay"><div class="modal" id="modal"></div></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const rand = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ================= Geometry data ================= */
+const TYPES = {
+  P: { name: 'Parallelogram', plural: 'parallelograms', right: false, equal: false },
+  R: { name: 'Rectangle', plural: 'rectangles', right: true, equal: false },
+  H: { name: 'Rhombus', plural: 'rhombuses', right: false, equal: true },
+  S: { name: 'Square', plural: 'squares', right: true, equal: true },
+};
+const TYPE_KEYS = ['P', 'R', 'H', 'S'];
+const article = t => 'a';
+
+// Shapes drawn in a 200x200 box (y goes down). Sides: v0→v1, v1→v2, v2→v3, v3→v0.
+const SHAPES = {
+  square:  [[50,40],[150,40],[150,140],[50,140]],
+  rect:    [[25,60],[175,60],[175,140],[25,140]],
+  rhombus: [[35,140],[125,140],[170,62],[80,62]],
+  para:    [[25,140],[140,140],[175,62],[60,62]],
+  nearSq:  [[45,150],[145,150],[153.7,50.4],[53.7,50.4]],
+  kite:    [[100,25],[150,75],[100,175],[50,75]],
+  trap:    [[25,145],[175,145],[150,60],[70,60]],
+  isoTrap: [[25,145],[175,145],[135,60],[65,60]],
+};
+const TYPE_SHAPE = { P: 'para', R: 'rect', H: 'rhombus', S: 'square' };
+const MARKS = {
+  square:  { ticks: [1,1,1,1], arrows: [1,2,1,2], right: [0,1,2,3] },
+  rect:    { ticks: [1,2,1,2], arrows: [1,2,1,2], right: [0,1,2,3] },
+  rhombus: { ticks: [1,1,1,1], arrows: [1,2,1,2], right: [] },
+  para:    { ticks: [1,2,1,2], arrows: [1,2,1,2], right: [] },
+  nearSq:  { ticks: [1,1,1,1], arrows: [1,2,1,2], right: [] },
+  kite:    { ticks: [1,2,2,1], arrows: [0,0,0,0], right: [] },
+  trap:    { ticks: [0,0,0,0], arrows: [1,0,1,0], right: [] },
+  isoTrap: { ticks: [0,1,0,1], arrows: [1,0,1,0], right: [] },
+};
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+const mul = (a, k) => [a[0] * k, a[1] * k];
+const unit = a => { const l = Math.hypot(a[0], a[1]); return [a[0] / l, a[1] / l]; };
+const f = n => n.toFixed(1);
+
+function fit(verts, w, h, pad) {
+  const xs = verts.map(v => v[0]), ys = verts.map(v => v[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const k = Math.min((w - 2 * pad) / (maxX - minX), (h - 2 * pad) / (maxY - minY));
+  const ox = (w - (maxX - minX) * k) / 2 - minX * k, oy = (h - (maxY - minY) * k) / 2 - minY * k;
+  return verts.map(v => [v[0] * k + ox, v[1] * k + oy]);
+}
+const ptsStr = vs => vs.map(v => f(v[0]) + ',' + f(v[1])).join(' ');
+
+function markingsSVG(v, m, stroke) {
+  let out = '';
+  const sw = 'stroke="' + stroke + '" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  for (let i = 0; i < 4; i++) {
+    const a = v[i], b = v[(i + 1) % 4];
+    const u = unit(sub(b, a)), n = [-u[1], u[0]];
+    const mid = mul(add(a, b), .5);
+    for (let k = 0; k < (m.ticks[i] || 0); k++) {
+      const c = add(mid, mul(u, (k - (m.ticks[i] - 1) / 2) * 6));
+      const p1 = add(c, mul(n, 7)), p2 = add(c, mul(n, -7));
+      out += `<line x1="${f(p1[0])}" y1="${f(p1[1])}" x2="${f(p2[0])}" y2="${f(p2[1])}" ${sw}/>`;
+    }
+    const dir = i >= 2 ? mul(u, -1) : u;
+    const base = add(a, mul(sub(b, a), .27));
+    for (let k = 0; k < (m.arrows[i] || 0); k++) {
+      const c = add(base, mul(dir, k * 7));
+      const tip = add(c, mul(dir, 5)), w1 = add(add(c, mul(dir, -4)), mul(n, 5)), w2 = add(add(c, mul(dir, -4)), mul(n, -5));
+      out += `<polyline points="${ptsStr([w1, tip, w2])}" ${sw}/>`;
+    }
+  }
+  for (const i of m.right) {
+    const p = v[i], nx = v[(i + 1) % 4], pr = v[(i + 3) % 4];
+    const u1 = unit(sub(nx, p)), u2 = unit(sub(pr, p)), s = 13;
+    out += `<polyline points="${ptsStr([add(p, mul(u1, s)), add(add(p, mul(u1, s)), mul(u2, s)), add(p, mul(u2, s))])}" ${sw}/>`;
+  }
+  return out;
+}
+
+function selfieSVG(key, size = 260) {
+  const v = fit(SHAPES[key], size, size, 34);
+  return `<svg class="selfie" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="Selfie showing a quadrilateral with markings">
+    <polygon points="${ptsStr(v)}" fill="#ffe3f0" stroke="#2a1840" stroke-width="3" stroke-linejoin="round"/>
+    ${markingsSVG(v, MARKS[key], '#d1135f')}
+  </svg>`;
+}
+
+function miniShape(key, size = 44, fill = '#ff86bd', face = false) {
+  const v = fit(SHAPES[key], size, size, face ? 4 : 5);
+  const cx = v.reduce((s, p) => s + p[0], 0) / 4, cy = v.reduce((s, p) => s + p[1], 0) / 4;
+  const e = size / 14;
+  const faceSVG = face ? `<circle cx="${f(cx - e * 1.6)}" cy="${f(cy - e * .6)}" r="${f(e * .7)}" fill="#2a1840"/><circle cx="${f(cx + e * 1.6)}" cy="${f(cy - e * .6)}" r="${f(e * .7)}" fill="#2a1840"/><path d="M${f(cx - e * 1.4)} ${f(cy + e * .8)} Q${f(cx)} ${f(cy + e * 2.4)} ${f(cx + e * 1.4)} ${f(cy + e * .8)}" stroke="#2a1840" stroke-width="${f(e * .5)}" fill="none" stroke-linecap="round"/>` : '';
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><polygon points="${ptsStr(v)}" fill="${fill}" stroke="#2a1840" stroke-width="2" stroke-linejoin="round"/>${faceSVG}</svg>`;
+}
+
+function cloakSVG(color) {
+  return `<svg viewBox="0 0 60 76" width="60" height="76" aria-hidden="true">
+    <path d="M30 4C15 4 9 17 9 30L4 69Q30 79 56 69L51 30C51 17 45 4 30 4Z" fill="${color}" stroke="#1a0d2c" stroke-width="2.5"/>
+    <path d="M30 4C22 4 17 10 15 18Q30 12 45 18C43 10 38 4 30 4Z" fill="#ffffff30"/>
+    <path d="M11 25Q30 17 49 25Q48 37 37 36Q30 31 23 36Q12 37 11 25Z" fill="#1f1236"/>
+    <path d="M49 25l6-5M11 25l-6-5" stroke="#ffcf4d" stroke-width="2" stroke-linecap="round"/>
+    <circle class="eye" cx="22" cy="29" r="3.2" fill="#fff"/><circle class="eye" cx="38" cy="29" r="3.2" fill="#fff"/>
+    <path d="M24 45Q30 50 36 45" stroke="#1a0d2c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <text x="30" y="66" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="15" fill="#1a0d2c88">?</text>
+  </svg>`;
+}
+
+/* ================= Clues ================= */
+const CLUES = {
+  parallel: ["Both pairs of my opposite sides are parallel. I like balance.", "My opposite sides run parallel. They never cross paths!", "I've got two pairs of parallel sides."],
+  oppSides: ["My opposite sides are congruent. Consistency is key!", "Each side of me matches the side across from it.", "My opposite sides are the same length."],
+  oppAngles: ["My opposite angles are congruent. Perfectly matched!", "The angles across from each other on me are equal."],
+  consec: ["Any two of my angles that are next to each other add up to 180°.", "My consecutive angles are supplementary."],
+  diagBisect: ["My diagonals cut each other exactly in half.", "My diagonals bisect each other. Very fair."],
+  right: ["I've got four right angles. Very upright and proper.", "Every one of my angles is exactly 90°.", "Corners? All right angles, thank you."],
+  diagCong: ["My two diagonals are exactly the same length.", "Measure my diagonals: they're congruent!"],
+  allSides: ["All four of my sides are the same length.", "Every side of me is congruent. Fair is fair!", "Four sides, all equal. That's me."],
+  diagPerp: ["My diagonals cross at a perfect 90°.", "My diagonals are perpendicular."],
+  diagAngles: ["Each of my diagonals splits my angles exactly in half.", "My diagonals bisect my angles."],
+  notRight: ["Right angles? Not me. My angles are more relaxed.", "None of my angles are 90°.", "I have two acute angles and two obtuse angles."],
+  diagNotCong: ["My diagonals are different lengths. One is longer.", "One of my diagonals is longer than the other."],
+  notEqual: ["My sides aren't all the same length.", "I've got two long sides and two short sides."],
+  diagNotPerp: ["My diagonals cross, but NOT at a right angle.", "My diagonals aren't perpendicular."],
+};
+function makeClueQueue(t) {
+  const T = TYPES[t];
+  const A = shuffle(T.right ? ['right', 'diagCong'] : ['notRight', 'diagNotCong']);
+  const B = shuffle(T.equal ? ['allSides', 'diagPerp', 'diagAngles'] : ['notEqual', 'diagNotPerp']).slice(0, 2);
+  const F = shuffle(['parallel', 'oppSides', 'oppAngles', 'consec', 'diagBisect']).slice(0, 3);
+  const first = shuffle([A[0], B[0]]);
+  const q = [];
+  if (Math.random() < .65) q.push(F.pop());
+  q.push(first[0]);
+  if (Math.random() < .5) q.push(F.pop());
+  q.push(first[1]);
+  q.push(...shuffle([A[1], B[1], ...F]));
+  return q.map(p => rand(CLUES[p]));
+}
+
+const REQS = [
+  { id: 'right', short: '4 right angles', text: 'someone with four right angles', test: t => TYPES[t].right, why: 'has four right angles', w: 3 },
+  { id: 'allSides', short: 'all sides congruent', text: 'someone whose four sides are all congruent', test: t => TYPES[t].equal, why: 'has four congruent sides', w: 3 },
+  { id: 'diagPerp', short: 'perpendicular diagonals', text: 'someone whose diagonals are perpendicular', test: t => TYPES[t].equal, why: 'has perpendicular diagonals', w: 3 },
+  { id: 'diagCong', short: 'congruent diagonals', text: 'someone whose diagonals are congruent', test: t => TYPES[t].right, why: 'has congruent diagonals', w: 3 },
+  { id: 'isS', short: 'a square', text: 'a square. Nothing less!', test: t => t === 'S', why: 'is a square', w: 2 },
+  { id: 'isR', short: 'a rectangle', text: 'a rectangle', test: t => TYPES[t].right, why: 'is a rectangle', w: 3 },
+  { id: 'isH', short: 'a rhombus', text: 'a rhombus', test: t => TYPES[t].equal, why: 'is a rhombus', w: 3 },
+  { id: 'notRight', short: 'NO right angles', text: 'someone with NO right angles (too stiff!)', test: t => !TYPES[t].right, why: 'has no right angles', w: 2 },
+  { id: 'notEqual', short: "sides NOT all equal", text: "someone whose sides are NOT all the same length", test: t => !TYPES[t].equal, why: "doesn't have four equal sides", w: 2 },
+  { id: 'any', short: 'any parallelogram', text: "any parallelogram at all. I'm not picky!", test: () => true, why: 'is a parallelogram', w: 1 },
+];
+function pickReq(partner) {
+  const pool = [];
+  for (const r of REQS) if (r.test(partner)) {
+    let w = r.w;
+    if (partner === 'S' && (r.id === 'isR' || r.id === 'isH')) w += 4;
+    if ((partner === 'R' || partner === 'H') && r.id === 'isS') w = 0;
+    for (let i = 0; i < w; i++) pool.push(r);
+  }
+  return rand(pool);
+}
+function explainYes(req, t) {
+  if (req.id === 'isR' && t === 'S') return 'a square has four right angles, so every square IS a rectangle';
+  if (req.id === 'isH' && t === 'S') return 'a square has four congruent sides, so every square IS a rhombus';
+  if (req.id === 'any') return `every ${TYPES[t].name.toLowerCase()} is a parallelogram`;
+  return `a ${TYPES[t].name.toLowerCase()} ${req.why}`;
+}
+
+/* ================= State ================= */
+const NAMES = ['Pam', 'Rex', 'Skye', 'Ray', 'Dot', 'Vera', 'Angie', 'Polly', 'Hank', 'Quinn', 'Mona', 'Theo', 'Lulu', 'Gus', 'Fern', 'Otto', 'Ivy', 'Ned', 'Bea', 'Kip', 'Juno', 'Milo', 'Opal', 'Sal'];
+const COLORS = ['#ff86bd', '#7cc6ff', '#ffcf4d', '#a99bff', '#4fe0a0', '#ff9f5a', '#f08cff', '#6ee7f0'];
+const newStats = () => ({ points: 0, correct: 0, wrong: 0, clues: 0, peeks: 0 });
+const S = {
+  score: 0, night: 0, stats: { 1: newStats(), 2: newStats(), 3: newStats(), 4: newStats() },
+  guests: [], selected: [], profileId: null, clueTimer: null, raf: null, busy: false, couples: [],
+};
+const NIGHT_LABELS = { 1: 'Night 1 · The Masquerade', 2: 'Night 2 · Picky Daters', 3: 'Night 3 · Gatecrashers', 4: 'The Wedding' };
+
+function addPoints(n) {
+  S.score += n;
+  if (S.night) S.stats[S.night].points += n;
+  $('#score').textContent = S.score;
+  const fx = document.createElement('div');
+  fx.className = 'pointsFx';
+  fx.style.color = n >= 0 ? 'var(--good)' : 'var(--bad)';
+  fx.textContent = (n >= 0 ? '+' : '') + n;
+  $('#scoreBox').appendChild(fx);
+  setTimeout(() => fx.remove(), 1400);
+}
+function setView(name) {
+  for (const v of ['mixerView', 'bouncerView', 'finaleView']) $('#' + v).classList.toggle('on', v === name);
+}
+
+/* ================= Overlay ================= */
+function modal(html, buttons = []) {
+  $('#modal').innerHTML = html + (buttons.length ? `<div class="btnRow c">${buttons.map((b, i) => `<button data-i="${i}" class="${b.cls || ''}">${b.label}</button>`).join('')}</div>` : '');
+  $('#overlay').classList.add('on');
+  $('#modal').querySelectorAll('.btnRow.c > button').forEach(btn => btn.addEventListener('click', () => {
+    const b = buttons[+btn.dataset.i];
+    if (!b.keep) closeModal();
+    b.fn && b.fn();
+  }));
+  const first = $('#modal').querySelector('.btnRow.c button');
+  first && first.focus();
+}
+function closeModal() { $('#overlay').classList.remove('on'); }
+
+const CHEAT_ROWS = [
+  ['Both pairs of opposite sides parallel', 'PRHS'], ['Opposite sides congruent', 'PRHS'], ['Opposite angles congruent', 'PRHS'],
+  ['Consecutive angles add to 180°', 'PRHS'], ['Diagonals bisect each other', 'PRHS'], ['Four right angles', 'RS'],
+  ['Diagonals congruent', 'RS'], ['Four congruent sides', 'HS'], ['Diagonals perpendicular', 'HS'], ['Diagonals bisect the angles', 'HS'],
+];
+function cheatHTML() {
+  return `<h2>📋 Cheat sheet</h2>
+  <table class="cheat"><thead><tr><th>Property</th>${TYPE_KEYS.map(k => `<th>${miniShape(TYPE_SHAPE[k], 30)}<br>${TYPES[k].name}</th>`).join('')}</tr></thead>
+  <tbody>${CHEAT_ROWS.map(([p, has]) => `<tr><td>${p}</td>${TYPE_KEYS.map(k => has.includes(k) ? '<td class="y">✓</td>' : '<td class="n">—</td>').join('')}</tr>`).join('')}</tbody></table>
+  <h3>The family tree</h3>
+  <p>Every rectangle, rhombus and square is a <b>parallelogram</b>. A <b>square</b> is both a rectangle <i>and</i> a rhombus, so it has every property in the table.</p>`;
+}
+$('#cheatBtn').addEventListener('click', () => {
+  const costs = S.night >= 1 && S.night <= 3;
+  if (costs) {
+    modal(`<h2>Peek at the cheat sheet?</h2><p>A good matchmaker knows this stuff by heart! Peeking costs <b>15 points</b>.</p>`, [
+      { label: 'Peek (−15)', fn: () => { addPoints(-15); S.stats[S.night].peeks++; modal(cheatHTML(), [{ label: 'Back to the party' }]); } },
+      { label: 'Never mind', cls: 'ghost' },
+    ]);
+  } else modal(cheatHTML(), [{ label: 'Close' }]);
+});
+
+/* ================= Mixer (Nights 1 & 2) ================= */
+const venue = $('#venue');
+
+function makeGuest(i, type) {
+  return { id: i, name: '', color: COLORS[i % COLORS.length], type, clues: makeClueQueue(type), heard: [], guess: null, want: null,
+    x: 0, y: 0, tx: 0, ty: 0, pause: Math.random() * 2, hover: false, matched: false, speaking: false, rush: null, el: null };
+}
+
+function setupMixer(night) {
+  S.guests.forEach(g => g.el && g.el.remove());
+  S.guests = []; S.selected = []; S.profileId = null; S.couples = [];
+  $('#feedLines').innerHTML = '<div class="muted">Guests are arriving…</div>';
+  $('#matchesList').innerHTML = '<span class="muted">None yet.</span>';
+  const names = shuffle(NAMES).slice(0, 8);
+  let types;
+  if (night === 1) {
+    types = shuffle(['P', 'P', 'R', 'R', 'H', 'H', 'S', 'S']);
+    S.guests = types.map((t, i) => makeGuest(i, t));
+  } else {
+    types = shuffle([...TYPE_KEYS, ...Array.from({ length: 4 }, () => rand(TYPE_KEYS))]);
+    S.guests = types.map((t, i) => makeGuest(i, t));
+    for (let i = 0; i < 8; i += 2) {
+      const a = S.guests[i], b = S.guests[i + 1];
+      a.want = pickReq(b.type); b.want = pickReq(a.type);
+    }
+    S.guests = shuffle(S.guests);
+  }
+  S.guests.forEach((g, i) => { g.id = i; g.name = names[i]; g.color = COLORS[i]; });
+  const W = venue.clientWidth, H = venue.clientHeight;
+  for (const g of S.guests) {
+    g.x = 20 + Math.random() * Math.max(10, W - 110); g.y = 60 + Math.random() * Math.max(10, H - 180);
+    g.tx = g.x; g.ty = g.y;
+    const el = document.createElement('div');
+    el.className = 'guest'; el.tabIndex = 0;
+    el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Guest ' + g.name);
+    el.innerHTML = `<div class="bubble"></div>${cloakSVG(g.color)}<span class="tag">${g.name}</span><span class="guessChip"></span>`;
+    el.addEventListener('click', () => openProfile(g.id));
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openProfile(g.id); } });
+    el.addEventListener('mouseenter', () => g.hover = true);
+    el.addEventListener('mouseleave', () => g.hover = false);
+    venue.appendChild(el); g.el = el;
+  }
+  renderPanel();
+  startLoops();
+}
+
+let lastTs = 0;
+function tick(ts) {
+  const dt = Math.min(.05, (ts - lastTs) / 1000 || 0); lastTs = ts;
+  const W = venue.clientWidth, H = venue.clientHeight;
+  for (const g of S.guests) {
+    if (!g.el) continue;
+    if (g.rush) {
+      const d = sub(g.rush, [g.x, g.y]), dist = Math.hypot(d[0], d[1]);
+      if (dist > 2) { const step = Math.min(dist, 260 * dt); g.x += d[0] / dist * step; g.y += d[1] / dist * step; }
+    } else if (!g.matched && !g.hover && S.profileId !== g.id) {
+      if (g.pause > 0) g.pause -= dt;
+      else {
+        const d = sub([g.tx, g.ty], [g.x, g.y]), dist = Math.hypot(d[0], d[1]);
+        if (dist < 3) {
+          g.pause = 1 + Math.random() * 3;
+          g.tx = 10 + Math.random() * Math.max(10, W - 100);
+          g.ty = 55 + Math.random() * Math.max(10, H - 175);
+        } else { const step = Math.min(dist, 32 * dt); g.x += d[0] / dist * step; g.y += d[1] / dist * step; }
+      }
+    }
+    g.x = Math.max(0, Math.min(W - 72, g.x)); g.y = Math.max(40, Math.min(H - 110, g.y));
+    g.el.style.transform = `translate(${g.x.toFixed(1)}px,${g.y.toFixed(1)}px)`;
+    g.el.style.zIndex = g.speaking ? 40 : Math.round(g.y);
+  }
+  S.raf = requestAnimationFrame(tick);
+}
+
+function speak(g, text, ms = 5200) {
+  const b = g.el.querySelector('.bubble');
+  const W = venue.clientWidth;
+  b.className = 'bubble' + (g.x < 90 ? ' l' : g.x > W - 170 ? ' r' : '');
+  b.textContent = text;
+  requestAnimationFrame(() => b.classList.add('show'));
+  g.speaking = true;
+  clearTimeout(g.speakT);
+  g.speakT = setTimeout(() => { b.classList.remove('show'); g.speaking = false; }, ms);
+}
+
+function revealClue(g) {
+  if (g.heard.length >= g.clues.length) return false;
+  const text = g.clues[g.heard.length];
+  g.heard.push(text);
+  S.stats[S.night].clues++;
+  speak(g, text);
+  const line = document.createElement('div');
+  line.innerHTML = `<b></b> `;
+  line.querySelector('b').textContent = g.name + ':';
+  line.append('“' + text + '”');
+  const fl = $('#feedLines');
+  if (fl.querySelector('.muted')) fl.innerHTML = '';
+  fl.prepend(line);
+  while (fl.children.length > 3) fl.lastChild.remove();
+  renderPanel();
+  return true;
+}
+
+function clueBeat() {
+  if (S.busy || $('#overlay').classList.contains('on')) return;
+  const talking = S.guests.filter(g => g.speaking).length;
+  if (talking >= 2) return;
+  const cands = S.guests.filter(g => !g.matched && !g.speaking && g.heard.length < g.clues.length);
+  if (!cands.length) return;
+  cands.sort((a, b) => a.heard.length - b.heard.length + (Math.random() - .5) * 1.6);
+  revealClue(cands[0]);
+}
+
+function startLoops() {
+  stopLoops();
+  lastTs = performance.now();
+  S.raf = requestAnimationFrame(tick);
+  S.clueTimer = setInterval(clueBeat, 3200);
+  setTimeout(clueBeat, 600);
+}
+function stopLoops() {
+  cancelAnimationFrame(S.raf); clearInterval(S.clueTimer);
+}
+
+const getG = id => S.guests.find(g => g.id === id);
+
+function openProfile(id) { S.profileId = id; renderPanel(); }
+
+function renderPanel() {
+  if (S.profileId != null && (!getG(S.profileId) || getG(S.profileId).matched)) S.profileId = null;
+  const body = $('#panelBody');
+  const night = S.night;
+  for (const g of S.guests) {
+    if (!g.el) continue;
+    g.el.classList.toggle('sel', S.selected.includes(g.id));
+    g.el.classList.toggle('viewing', S.profileId === g.id);
+    g.el.querySelector('.guessChip').textContent = g.guess ? 'my guess: ' + TYPES[g.guess].name.toLowerCase() : '';
+  }
+  if (S.profileId == null) {
+    const live = S.guests.filter(g => !g.matched);
+    body.innerHTML = `<h3 style="margin-bottom:8px">Guest list</h3>
+      <p class="muted small" style="margin:0 0 8px">Click a guest to see everything they've said.</p>
+      ${live.map(g => `<div class="row ${S.selected.includes(g.id) ? 'sel' : ''}" tabindex="0" data-id="${g.id}">
+        <span class="dot" style="background:${g.color}"></span>
+        <b>${g.name}${g.guess ? `<span class="gchip">${TYPES[g.guess].name}?</span>` : ''}</b>
+        <span class="cc">💬 ${g.heard.length}</span>
+        ${night === 2 ? `<span class="want">💘 wants ${g.want.short}</span>` : ''}
+      </div>`).join('')}`;
+    body.querySelectorAll('.row').forEach(r => {
+      r.addEventListener('click', () => openProfile(+r.dataset.id));
+      r.addEventListener('keydown', e => { if (e.key === 'Enter') openProfile(+r.dataset.id); });
+    });
+  } else {
+    const g = getG(S.profileId);
+    const isSel = S.selected.includes(g.id);
+    const more = g.heard.length < g.clues.length;
+    body.innerHTML = `<button class="back" id="backBtn">← All guests</button>
+      <div class="pname"><span class="dot" style="background:${g.color}"></span>${g.name}</div>
+      ${night === 2 ? `<div class="wantBox">💘 Looking for ${g.want.text}</div>` : ''}
+      <h4>What ${g.name} has said (${g.heard.length})</h4>
+      ${g.heard.length ? `<ol class="clues">${g.heard.map(c => `<li></li>`).join('')}</ol>` : `<p class="muted">Nothing yet. Wait for them to chat, or ask!</p>`}
+      <div class="stack">
+        <button id="askBtn" class="ghost" ${more ? '' : 'disabled'}>${more ? '💬 Ask about themselves' : "They've told you everything!"}</button>
+      </div>
+      <h4 style="margin-top:14px">My notes: I think ${g.name} is a…</h4>
+      <div class="guessRow">${TYPE_KEYS.map(k => `<button data-k="${k}" class="${g.guess === k ? 'on' : ''}">${TYPES[k].name}</button>`).join('')}<button data-k="" class="${!g.guess ? 'on' : ''}">?</button></div>
+      <div class="stack"><button id="selBtn" class="${isSel ? 'ghost' : 'gold'}">${isSel ? 'Remove from match' : '💘 Add to match'}</button></div>`;
+    body.querySelectorAll('.clues li').forEach((li, i) => li.textContent = g.heard[i]);
+    $('#backBtn').addEventListener('click', () => { S.profileId = null; renderPanel(); });
+    $('#askBtn').addEventListener('click', () => revealClue(g));
+    body.querySelectorAll('.guessRow button').forEach(b => b.addEventListener('click', () => { g.guess = b.dataset.k || null; renderPanel(); }));
+    $('#selBtn').addEventListener('click', () => toggleSelect(g.id));
+  }
+  renderTray();
+}
+
+function toggleSelect(id) {
+  if (S.selected.includes(id)) S.selected = S.selected.filter(x => x !== id);
+  else { if (S.selected.length >= 2) S.selected.shift(); S.selected.push(id); }
+  if (S.selected.length === 1) S.profileId = null;
+  renderPanel();
+}
+
+function renderTray() {
+  const [a, b] = S.selected.map(getG);
+  const slot = g => g ? `<div class="slot full">${g.name}${S.night === 2 ? `<small>wants ${g.want.short}</small>` : ''}</div>` : `<div class="slot muted">pick a guest</div>`;
+  $('#tray').innerHTML = `<h3>💘 Matchmaking</h3>
+    <div class="slots">${slot(a)}<span class="heartIcon">♥</span>${slot(b)}</div>
+    <div id="trayBtns"><button id="matchBtn" ${a && b && !S.busy ? '' : 'disabled'}>Make the match!</button><button id="clearBtn" class="ghost" ${a || b ? '' : 'disabled'}>Clear</button></div>`;
+  $('#matchBtn').addEventListener('click', tryMatch);
+  $('#clearBtn').addEventListener('click', () => { S.selected = []; renderPanel(); });
+}
+
+function tryMatch() {
+  const [a, b] = S.selected.map(getG);
+  if (!a || !b) return;
+  if (S.night === 1) {
+    modal(`<h2>${a.name} & ${b.name}</h2><p>You think these two are a perfect match because they're both…</p>
+      <div class="typeBtns">${TYPE_KEYS.map(k => `<button data-k="${k}" class="ghost">${miniShape(TYPE_SHAPE[k], 34)} ${TYPES[k].plural}</button>`).join('')}</div>`,
+      [{ label: 'Cancel', cls: 'ghost' }]);
+    $('#modal').querySelectorAll('.typeBtns button').forEach(btn => btn.addEventListener('click', () => { closeModal(); judgeNight1(a, b, btn.dataset.k); }));
+  } else judgeNight2(a, b);
+}
+
+function pairPoints(a, b) { return Math.max(30, 150 - 10 * (a.heard.length + b.heard.length)); }
+
+function judgeNight1(a, b, k) {
+  const st = S.stats[1];
+  if (a.type === k && b.type === k) {
+    const pts = pairPoints(a, b);
+    st.correct++; addPoints(pts);
+    celebrate(a, b, `It's a match! 💕`, `${a.name} and ${b.name} are both <b>${TYPES[k].plural}</b>. <span class="muted">(+${pts}: fewer clues means a bigger bonus)</span>`);
+  } else {
+    st.wrong++; addPoints(-40);
+    const msg = a.type !== b.type ? `${a.name} and ${b.name} aren't the same shape at all! Awkward…` : `These two really do belong together, but they aren't ${TYPES[k].plural}!`;
+    flop(a, b, msg);
+  }
+}
+
+function judgeNight2(a, b) {
+  const st = S.stats[2];
+  const okA = a.want.test(b.type), okB = b.want.test(a.type);
+  if (okA && okB) {
+    const pts = pairPoints(a, b);
+    st.correct++; addPoints(pts);
+    celebrate(a, b, `They both got what they wanted! 💕`,
+      `<p>${a.name} wanted ${a.want.short}. ${b.name} is a <b>${TYPES[b.type].name.toLowerCase()}</b>, and ${explainYes(a.want, b.type)} ✓</p>
+       <p>${b.name} wanted ${b.want.short}. ${a.name} is a <b>${TYPES[a.type].name.toLowerCase()}</b>, and ${explainYes(b.want, a.type)} ✓</p>
+       <p class="muted">+${pts} points</p>`);
+  } else {
+    st.wrong++; addPoints(-40);
+    const [x, y] = okA ? [b, a] : [a, b];
+    flop(a, b, `${x.name} wanted ${x.want.short}, and ${y.name} isn't it. ${x.name} storms off to the snack table!`);
+  }
+}
+
+function flop(a, b, msg) {
+  speak(a, '😬 Um… no.', 2500); speak(b, '🙄 Not my type.', 2500);
+  S.selected = []; renderPanel();
+  modal(`<h2 style="color:var(--bad)">Dating disaster! 💔</h2><p>${msg}</p><p class="muted">−40 points. Gather more clues before you match!</p>`, [{ label: 'Back to the party' }]);
+}
+
+function heartsAt(x, y, n = 6) {
+  for (let i = 0; i < n; i++) {
+    const h = document.createElement('div');
+    h.className = 'heartFx'; h.textContent = rand(['💖', '💕', '💗', '✨']);
+    h.style.left = (x + (Math.random() - .5) * 70) + 'px'; h.style.top = (y + (Math.random() - .5) * 30) + 'px';
+    h.style.animationDelay = (i * .12) + 's';
+    venue.appendChild(h); setTimeout(() => h.remove(), 2400);
+  }
+}
+
+function celebrate(a, b, title, detail) {
+  S.busy = true;
+  a.matched = b.matched = true;
+  S.selected = []; S.profileId = null;
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  a.rush = [mx - 40, my]; b.rush = [mx + 40, my];
+  for (const g of [a, b]) {
+    g.el.querySelector('svg').outerHTML = miniShape(TYPE_SHAPE[g.type], 66, g.color, true);
+    g.el.querySelector('.bubble').classList.remove('show');
+  }
+  setTimeout(() => heartsAt(mx + 36, my + 10), 450);
+  S.couples.push([a, b]);
+  $('#matchesList').innerHTML = S.couples.map(([p, q]) => `<div class="couple">${miniShape(TYPE_SHAPE[p.type], 22, p.color, true)}${p.name} ♥ ${miniShape(TYPE_SHAPE[q.type], 22, q.color, true)}${q.name}</div>`).join('');
+  renderPanel();
+  setTimeout(() => {
+    modal(`<h2>${title}</h2><div class="hero">${miniShape(TYPE_SHAPE[a.type], 70, a.color, true)}<span class="heartIcon" style="font-size:40px;align-self:center">♥</span>${miniShape(TYPE_SHAPE[b.type], 70, b.color, true)}</div><div>${detail}</div>`,
+      [{ label: 'Keep matchmaking', fn: afterMatch }]);
+  }, 900);
+  setTimeout(() => { for (const g of [a, b]) { g.el.classList.add('leaving'); } }, 2600);
+  setTimeout(() => { for (const g of [a, b]) { g.el.remove(); g.el = null; } }, 3700);
+  function afterMatch() {
+    S.busy = false;
+    const left = S.guests.filter(g => !g.matched);
+    renderPanel();
+    if (!left.length) endNight();
+    else if (S.night === 2 && !anyValidPair(left)) endNight(`The last ${left.length} guests (${left.map(g => g.name).join(', ')}) couldn't find anyone who fit what they wanted, so they went home single. Next time, watch out for matches that leave others stranded!`);
+  }
+}
+function anyValidPair(list) {
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++)
+    if (list[i].want.test(list[j].type) && list[j].want.test(list[i].type)) return true;
+  return false;
+}
+
+/* ================= Night flow ================= */
+function nightIntro(n) {
+  S.night = n;
+  $('#nightLabel').textContent = NIGHT_LABELS[n];
+  stopLoops();
+  const intros = {
+    1: `<h2>Night 1: The Masquerade</h2>
+      <p>Welcome to the mixer, matchmaker! Tonight every guest is wearing a <b>cloak and mask</b>, so you can't see their shape. You'll have to <b>listen</b>.</p>
+      <p>There are <b>2 parallelograms, 2 rectangles, 2 rhombuses and 2 squares</b> here. Pair up guests who are the <b>same shape</b>.</p>
+      <h3>How it works</h3>
+      <ul><li>Guests chat about themselves as they wander. Click a guest to see everything they've said.</li>
+      <li>Careful: some clues are true for <i>every</i> parallelogram, so they don't help much!</li>
+      <li>For tonight, a "parallelogram" is a plain one: not a rectangle, rhombus or square.</li>
+      <li>Add two guests to the match, then say what shape they both are.</li>
+      <li><b>Match early for more points.</b> Every clue you hear makes the bonus smaller. A wrong match costs 40 points.</li></ul>`,
+    2: `<h2>Night 2: Picky Daters</h2>
+      <p>The masks are back on, but this time every guest has <b>standards</b>. Each one tells you exactly what they're looking for.</p>
+      <h3>How it works</h3>
+      <ul><li>A match only works if <b>both</b> guests get what they want.</li>
+      <li>Guests <b>don't</b> have to be the same shape this time!</li>
+      <li>Remember the family tree: a <b>square</b> counts as a rectangle <i>and</i> a rhombus, and every one of them is a parallelogram.</li>
+      <li>Be careful: a match that works might leave someone else with nobody left who fits.</li></ul>`,
+    3: `<h2>Night 3: Gatecrashers!</h2>
+      <p>Word got out about the mixer. Now everyone wants in, even shapes that aren't parallelograms! You're working the door tonight.</p>
+      <h3>How it works</h3>
+      <ul><li>Each guest says they're on the list as a certain shape and shows you a <b>selfie</b>.</li>
+      <li>Read the <b>markings</b>: tick marks mean congruent sides, arrows mean parallel sides, and a little box means a right angle.</li>
+      <li>If they really are that shape, <b>let them in</b>. If not, <b>turn them away</b> and say why.</li>
+      <li>Don't trust how a selfie <i>looks</i>. Trust the markings and facts!</li></ul>`,
+    4: `<h2>The Wedding 💍</h2>
+      <p>Your matchmaking worked! Two of your couples are getting married, and the whole quadrilateral family is coming.</p>
+      <h3>Part 1: The family tree</h3><p>Seat each relative in the right part of the family tree.</p>
+      <h3>Part 2: The toasts</h3><p>The best man gives some toasts. Fact-check each one: is it <b>always</b>, <b>sometimes</b> or <b>never</b> true?</p>`,
+  };
+  setView(n <= 2 ? 'mixerView' : n === 3 ? 'bouncerView' : 'finaleView');
+  if (n <= 2) { S.guests.forEach(g => g.el && g.el.remove()); S.guests = []; $('#panelBody').innerHTML = ''; $('#tray').innerHTML = ''; }
+  modal(intros[n], [{ label: n === 4 ? "Let's celebrate!" : "Let's go!", fn: () => n <= 2 ? setupMixer(n) : n === 3 ? startBouncer() : startFinale() }]);
+}
+
+function endNight(extra = '') {
+  stopLoops();
+  const n = S.night, st = S.stats[n];
+  const next = n < 4 ? n + 1 : null;
+  modal(`<h2>${NIGHT_LABELS[n]}: done!</h2>
+    ${extra ? `<p>${extra}</p>` : ''}
+    <div class="statGrid">
+      <div class="stat"><b>${st.points}</b><span>points</span></div>
+      <div class="stat"><b>${st.correct}</b><span>${n === 3 ? 'right calls' : n === 4 ? 'correct' : 'matches'}</span></div>
+      <div class="stat"><b>${st.wrong}</b><span>mistakes</span></div>
+      ${n <= 2 ? `<div class="stat"><b>${st.clues}</b><span>clues heard</span></div>` : ''}
+    </div>`,
+    [{ label: next ? `On to ${NIGHT_LABELS[next].split(' · ')[0]} →` : 'See my results', fn: () => next ? nightIntro(next) : summary() }]);
+}
+
+/* ================= Night 3: Bouncer ================= */
+const REASONS = [
+  { id: 'notParallel', text: "Both pairs of opposite sides aren't parallel" },
+  { id: 'notAllSides', text: 'Not all four sides are congruent' },
+  { id: 'noRight', text: "They don't have four right angles" },
+  { id: 'diagNotCong', text: "Their diagonals aren't congruent" },
+  { id: 'diagNotPerp', text: "Their diagonals aren't perpendicular" },
+];
+const BOUNCER = [
+  { shape: 'square', claim: 'R', valid: true, facts: ['My diagonals are congruent.'], explain: "Four right angles and both pairs of opposite sides parallel. That's a rectangle! (It also happens to be a square, and every square IS a rectangle.)" },
+  { shape: 'square', claim: 'H', valid: true, facts: ['My diagonals are perpendicular.'], explain: 'Four congruent sides is all it takes to be a rhombus. Every square is a rhombus too!' },
+  { shape: 'square', claim: 'P', valid: true, facts: ['My diagonals bisect each other.'], explain: 'Both pairs of opposite sides are parallel, so a square is a (very fancy) parallelogram.' },
+  { shape: 'rect', claim: 'P', valid: true, facts: ['My opposite sides are congruent.'], explain: 'The arrows show both pairs of opposite sides are parallel. Every rectangle is a parallelogram.' },
+  { shape: 'rhombus', claim: 'P', valid: true, facts: ['My diagonals are perpendicular.'], explain: 'Both pairs of opposite sides are parallel, so every rhombus is a parallelogram.' },
+  { shape: 'nearSq', claim: 'S', valid: false, reasons: ['noRight', 'diagNotCong'], facts: ['One of my angles measures 85°.', 'P.S. I used a filter on this selfie. 😉'], explain: "Four congruent sides make this a rhombus, but an 85° angle means it has no right angles, so it's not a square. Looks can be deceiving: trust the markings and measurements, not how it looks!" },
+  { shape: 'para', claim: 'R', valid: false, reasons: ['noRight', 'diagNotCong'], facts: ['My diagonals are different lengths.'], explain: 'The parallel sides make it a parallelogram, but there are no right-angle marks and the diagonals aren\'t congruent. A rectangle needs four right angles.' },
+  { shape: 'rect', claim: 'S', valid: false, reasons: ['notAllSides', 'diagNotPerp'], facts: ['My diagonals are congruent but NOT perpendicular.'], explain: 'Four right angles make it a rectangle, but the tick marks show two different side lengths. A square needs all four sides congruent.' },
+  { shape: 'kite', claim: 'H', valid: false, reasons: ['notParallel', 'notAllSides'], facts: ['My diagonals are perpendicular!'], explain: "It's a kite! Its diagonals ARE perpendicular (sneaky!), but it has two different side lengths and no parallel sides. A rhombus needs four congruent sides." },
+  { shape: 'isoTrap', claim: 'R', valid: false, reasons: ['notParallel', 'noRight'], facts: ['My diagonals are congruent, just like a rectangle!'], explain: "It's an isosceles trapezoid. Congruent diagonals, yes, but only ONE pair of parallel sides and no right angles. Congruent diagonals alone don't make a rectangle." },
+  { shape: 'trap', claim: 'P', valid: false, reasons: ['notParallel'], facts: ['I have exactly one pair of parallel sides.'], explain: 'A trapezoid has only one pair of parallel sides. A parallelogram needs BOTH pairs.' },
+  { shape: 'para', claim: 'H', valid: false, reasons: ['notAllSides', 'diagNotPerp'], facts: ['My diagonals bisect each other.'], explain: "Diagonals that bisect each other are true for every parallelogram, so that doesn't help. The tick marks show two different side lengths, and a rhombus needs four congruent sides." },
+];
+const B = { list: [], i: 0, decided: false };
+
+function legendHTML() {
+  const seg = (inner) => `<svg viewBox="0 0 40 30" width="40" height="30">${inner}</svg>`;
+  const s = 'stroke="#d1135f" stroke-width="2.5" fill="none" stroke-linecap="round"';
+  return `<div class="legend">
+    <div>${seg(`<line x1="4" y1="15" x2="36" y2="15" stroke="#2a1840" stroke-width="2.5"/><line x1="20" y1="8" x2="20" y2="22" ${s}/>`)} Tick marks = congruent sides (same number of ticks)</div>
+    <div>${seg(`<line x1="4" y1="15" x2="36" y2="15" stroke="#2a1840" stroke-width="2.5"/><polyline points="16,9 22,15 16,21" ${s}/>`)} Arrows = parallel sides (same number of arrows)</div>
+    <div>${seg(`<polyline points="8,4 8,26 34,26" stroke="#2a1840" stroke-width="2.5" fill="none"/><polyline points="8,16 18,16 18,26" ${s}/>`)} Little box = right angle (90°)</div>
+  </div>`;
+}
+
+function startBouncer() {
+  const valid = shuffle(BOUNCER.filter(b => b.valid)).slice(0, 3);
+  const bad = shuffle(BOUNCER.filter(b => !b.valid)).slice(0, 5);
+  const names = shuffle(NAMES);
+  B.list = shuffle([...valid, ...bad]).map((b, i) => ({ ...b, name: names[i] }));
+  B.i = 0;
+  showArrival();
+}
+
+function showArrival() {
+  const g = B.list[B.i];
+  B.decided = false;
+  $('#doorArea').innerHTML = `<div class="idCard">
+      <div class="hdr"><h2>${g.name}</h2><span class="muted small" style="color:#7a6497">Guest ${B.i + 1} of ${B.list.length}</span></div>
+      <div class="claim">“I'm on the list as a <b>${TYPES[g.claim].name.toUpperCase()}</b>!”</div>
+      ${selfieSVG(g.shape)}
+      <b>${g.name}'s profile says:</b>
+      <ul class="facts">${g.facts.map(x => `<li></li>`).join('')}</ul>
+    </div><div class="rope"></div>`;
+  $('#doorArea').querySelectorAll('.facts li').forEach((li, i) => li.textContent = g.facts[i]);
+  $('#deskArea').innerHTML = `<h2>Is ${g.name} really ${article()} ${TYPES[g.claim].name.toLowerCase()}?</h2>
+    ${legendHTML()}
+    <div class="choice"><button id="inBtn" style="background:var(--good);color:#06301d">✅ Let them in</button><button id="outBtn" style="background:var(--bad)">🚫 Turn them away</button></div>
+    <div id="deskMore"></div>`;
+  $('#inBtn').addEventListener('click', () => decide(true));
+  $('#outBtn').addEventListener('click', () => {
+    if (B.decided) return;
+    $('#deskMore').innerHTML = `<h3 style="margin-bottom:8px">Why are you turning ${g.name} away?</h3><div class="reasons">${REASONS.map(r => `<button data-r="${r.id}">${r.text}</button>`).join('')}</div>`;
+    $('#deskMore').querySelectorAll('.reasons button').forEach(b => b.addEventListener('click', () => decide(false, b.dataset.r)));
+  });
+}
+
+function decide(letIn, reason) {
+  if (B.decided) return;
+  B.decided = true;
+  const g = B.list[B.i], st = S.stats[3];
+  let cls, title, pts;
+  if (letIn && g.valid) { cls = 'good'; title = '✅ Welcome to the party!'; pts = 100; st.correct++; }
+  else if (letIn && !g.valid) { cls = 'bad'; title = '😱 A gatecrasher got in!'; pts = -40; st.wrong++; }
+  else if (!letIn && g.valid) { cls = 'bad'; title = `😢 Oops, ${g.name} really was on the list!`; pts = -40; st.wrong++; }
+  else if (g.reasons.includes(reason)) { cls = 'good'; title = '🚫 Nice catch, bouncer!'; pts = 100; st.correct++; }
+  else { cls = 'meh'; title = '🤔 Right call, wrong reason'; pts = 40; st.correct++; }
+  addPoints(pts);
+  const good = g.reasons ? `<p class="small">Good reasons: ${g.reasons.map(r => REASONS.find(x => x.id === r).text.toLowerCase()).join(' <b>or</b> ')}.</p>` : '';
+  $('#inBtn').disabled = $('#outBtn').disabled = true;
+  $('#deskMore').querySelectorAll('button').forEach(b => b.disabled = true);
+  const fb = document.createElement('div');
+  fb.className = 'feedback ' + cls;
+  fb.innerHTML = `<h3>${title} <span class="small" style="float:right">${pts > 0 ? '+' : ''}${pts}</span></h3><p>${g.explain}</p>${!g.valid ? good : ''}
+    <button id="nextBtn" style="margin-top:6px">${B.i + 1 < B.list.length ? 'Next guest →' : 'Close the door'}</button>`;
+  $('#deskMore').appendChild(fb);
+  $('#nextBtn').addEventListener('click', () => { B.i++; B.i < B.list.length ? showArrival() : endNight(); });
+  $('#nextBtn').focus();
+}
+
+/* ================= Finale ================= */
+const VENN_ITEMS = [
+  { key: 'square', name: 'Square', region: 'S', hint: 'A square is a rectangle AND a rhombus. Where do those two circles overlap?' },
+  { key: 'rect', name: 'Rectangle', region: 'R', hint: 'This rectangle has two different side lengths, so it is NOT a rhombus.' },
+  { key: 'rhombus', name: 'Rhombus', region: 'H', hint: 'This rhombus has no right angles, so it is NOT a rectangle.' },
+  { key: 'para', name: 'Parallelogram', region: 'P', hint: 'This parallelogram has no right angles and its sides are not all equal.' },
+  { key: 'kite', name: 'Kite', region: 'Q', hint: 'A kite has no parallel sides, so it isn\'t a parallelogram at all.' },
+  { key: 'trap', name: 'Trapezoid', region: 'Q', hint: 'A trapezoid has only ONE pair of parallel sides. Is that enough to be a parallelogram?' },
+];
+const VB = { W: 700, H: 450, P: { cx: 350, cy: 250, rx: 300, ry: 178 }, R: { cx: 285, cy: 262, r: 122 }, Hc: { cx: 415, cy: 262, r: 122 } };
+function regionAt(x, y) {
+  const inR = Math.hypot(x - VB.R.cx, y - VB.R.cy) < VB.R.r;
+  const inH = Math.hypot(x - VB.Hc.cx, y - VB.Hc.cy) < VB.Hc.r;
+  const inP = ((x - VB.P.cx) / VB.P.rx) ** 2 + ((y - VB.P.cy) / VB.P.ry) ** 2 < 1;
+  return inR && inH ? 'S' : inR ? 'R' : inH ? 'H' : inP ? 'P' : 'Q';
+}
+const F = { sel: null, placed: {}, locked: {}, tries: {}, asn: [], ai: 0 };
+
+function startFinale() {
+  F.sel = null; F.placed = {}; F.locked = {}; F.tries = {};
+  $('#finaleView').innerHTML = `<div class="finHead"><h2>Part 1: Seat the family</h2>
+    <p class="muted" style="margin:4px 0 0">Click a relative, then click where they belong in the family tree. Each one goes in the <b>smallest</b> group that fits them.</p></div>
+    <div class="finBody">
+      <svg id="venn" viewBox="0 0 ${VB.W} ${VB.H}" role="img" aria-label="Family tree diagram: quadrilaterals contain parallelograms, which contain overlapping rectangle and rhombus circles">
+        <rect x="8" y="8" width="${VB.W - 16}" height="${VB.H - 16}" rx="24" fill="#35225a" stroke="#7a62a8" stroke-width="3"/>
+        <text x="30" y="42" fill="#c9b8e6" font-family="Fredoka" font-weight="600" font-size="22">Quadrilaterals</text>
+        <ellipse cx="${VB.P.cx}" cy="${VB.P.cy}" rx="${VB.P.rx}" ry="${VB.P.ry}" fill="#4a2f78" stroke="#a99bff" stroke-width="3"/>
+        <text x="${VB.P.cx}" y="${VB.P.cy - VB.P.ry + 30}" text-anchor="middle" fill="#d9ceff" font-family="Fredoka" font-weight="600" font-size="22">Parallelograms</text>
+        <circle cx="${VB.R.cx}" cy="${VB.R.cy}" r="${VB.R.r}" fill="#7cc6ff33" stroke="#7cc6ff" stroke-width="3"/>
+        <circle cx="${VB.Hc.cx}" cy="${VB.Hc.cy}" r="${VB.Hc.r}" fill="#ff86bd33" stroke="#ff86bd" stroke-width="3"/>
+        <text x="${VB.R.cx - 60}" y="${VB.R.cy - 70}" text-anchor="middle" fill="#bfe4ff" font-family="Fredoka" font-weight="600" font-size="19">Rectangles</text>
+        <text x="${VB.Hc.cx + 60}" y="${VB.Hc.cy - 70}" text-anchor="middle" fill="#ffd0e5" font-family="Fredoka" font-weight="600" font-size="19">Rhombuses</text>
+        <g id="placedLayer"></g>
+      </svg>
+      <div>
+        <div class="cards" id="cards"></div>
+        <button id="checkSeats" style="width:100%;margin-top:10px" disabled>Check the seating</button>
+        <div id="seatMsg"></div>
+      </div>
+    </div>`;
+  renderCards();
+  $('#venn').addEventListener('click', placeAt);
+  $('#checkSeats').addEventListener('click', checkSeats);
+}
+
+function renderCards() {
+  $('#cards').innerHTML = VENN_ITEMS.map(it => `<div class="card ${F.sel === it.key ? 'sel' : ''} ${F.placed[it.key] ? 'placed' : ''} ${F.locked[it.key] ? 'locked' : ''}" tabindex="0" data-k="${it.key}">${miniShape(it.key, 50)}<div>${it.name}</div></div>`).join('');
+  $('#cards').querySelectorAll('.card').forEach(c => {
+    const pick = () => { F.sel = c.dataset.k; renderCards(); $('#seatMsg').innerHTML = `<div class="toast">Now click inside the family tree to seat the <b>${VENN_ITEMS.find(i => i.key === F.sel).name}</b>.</div>`; };
+    c.addEventListener('click', pick);
+    c.addEventListener('keydown', e => { if (e.key === 'Enter') pick(); });
+  });
+  const layer = $('#placedLayer');
+  layer.innerHTML = Object.entries(F.placed).map(([k, p]) => {
+    const it = VENN_ITEMS.find(i => i.key === k);
+    const locked = F.locked[k];
+    return `<g transform="translate(${p.x - 26},${p.y - 30})" data-k="${k}" class="placedItem" style="cursor:pointer">
+      <rect x="-4" y="-2" width="60" height="70" rx="10" fill="${locked ? '#4fe0a0' : '#fff8ec'}" stroke="${F.sel === k ? '#ff4f9a' : '#2a1840'}" stroke-width="2"/>
+      ${miniShape(k, 52).replace('<svg ', '<svg x="0" y="0" ')}
+      <text x="26" y="62" text-anchor="middle" font-size="11" font-weight="800" fill="#2a1840" font-family="Nunito">${it.name}</text></g>`;
+  }).join('');
+  layer.querySelectorAll('.placedItem').forEach(g => g.addEventListener('click', e => {
+    e.stopPropagation();
+    const k = g.dataset.k;
+    if (F.locked[k]) return;
+    F.sel = k; renderCards();
+  }));
+  const all = VENN_ITEMS.every(it => F.placed[it.key]);
+  $('#checkSeats').disabled = !all;
+}
+
+function placeAt(e) {
+  if (!F.sel) { $('#seatMsg').innerHTML = `<div class="toast">Pick a relative card first!</div>`; return; }
+  const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform($('#venn').getScreenCTM().inverse());
+  const x = Math.max(34, Math.min(VB.W - 34, pt.x)), y = Math.max(40, Math.min(VB.H - 44, pt.y));
+  F.placed[F.sel] = { x, y, region: regionAt(pt.x, pt.y) };
+  F.sel = null;
+  $('#seatMsg').innerHTML = '';
+  renderCards();
+}
+
+function checkSeats() {
+  const st = S.stats[4];
+  const wrong = [];
+  let gained = 0;
+  for (const it of VENN_ITEMS) {
+    if (F.locked[it.key]) continue;
+    F.tries[it.key] = (F.tries[it.key] || 0) + 1;
+    if (F.placed[it.key].region === it.region) {
+      F.locked[it.key] = true; st.correct++;
+      gained += F.tries[it.key] === 1 ? 30 : 10;
+    } else { wrong.push(it); st.wrong++; delete F.placed[it.key]; }
+  }
+  if (gained) addPoints(gained);
+  renderCards();
+  wrong.forEach(it => { const c = $(`.card[data-k="${it.key}"]`); c && c.classList.add('wrong'); });
+  if (!wrong.length) {
+    $('#seatMsg').innerHTML = `<div class="toast" style="border:2px solid var(--good)">🎉 Everyone's seated with their family! Notice how the <b>square</b> sits where rectangles and rhombuses overlap.</div><button id="toToasts" class="gold" style="width:100%;margin-top:10px">On to the toasts →</button>`;
+    $('#toToasts').addEventListener('click', startToasts);
+  } else {
+    $('#seatMsg').innerHTML = `<div class="toast" style="border:2px solid var(--bad)">${wrong.length} relative${wrong.length > 1 ? 's are' : ' is'} at the wrong table:<ul>${wrong.map(it => `<li><b>${it.name}:</b> ${it.hint}</li>`).join('')}</ul>Try again!</div>`;
+  }
+}
+
+const ASN = [
+  ['A square is a rectangle.', 'A', 'Squares have four right angles, so they always count as rectangles.'],
+  ['A rectangle is a square.', 'S', 'Only when all four of its sides are congruent.'],
+  ['A square is a rhombus.', 'A', 'Squares have four congruent sides, so they are always rhombuses.'],
+  ['A rhombus is a square.', 'S', 'Only when the rhombus has four right angles.'],
+  ['A rectangle is a parallelogram.', 'A', 'Both pairs of opposite sides are parallel.'],
+  ['A parallelogram is a rectangle.', 'S', 'Only when it has four right angles.'],
+  ['A rhombus is a parallelogram.', 'A', 'Both pairs of opposite sides are parallel.'],
+  ['A rhombus is a rectangle.', 'S', 'Only when the rhombus is a square.'],
+  ['A rectangle has perpendicular diagonals.', 'S', 'Only when the rectangle is a square.'],
+  ['A rhombus has congruent diagonals.', 'S', 'Only when the rhombus is a square.'],
+  ['A square has congruent diagonals.', 'A', 'A square is a rectangle, and rectangle diagonals are always congruent.'],
+  ['The diagonals of a parallelogram bisect each other.', 'A', 'This is true for every parallelogram.'],
+  ['A parallelogram has four congruent sides.', 'S', 'Only when the parallelogram is a rhombus.'],
+  ['A parallelogram has exactly three right angles.', 'N', 'If one angle of a parallelogram is 90°, all four are!'],
+  ['A rhombus has only one pair of parallel sides.', 'N', 'Every rhombus is a parallelogram, so BOTH pairs of opposite sides are parallel.'],
+  ['A rectangle has opposite sides that are not congruent.', 'N', 'Opposite sides of every parallelogram are congruent.'],
+  ['A square has diagonals that are not perpendicular.', 'N', 'A square is a rhombus, and rhombus diagonals are always perpendicular.'],
+];
+const ASN_WORD = { A: 'Always', S: 'Sometimes', N: 'Never' };
+
+function startToasts() {
+  const pick = k => shuffle(ASN.filter(a => a[1] === k));
+  F.asn = shuffle([...pick('A').slice(0, 3), ...pick('S').slice(0, 3), ...pick('N').slice(0, 2)]);
+  F.ai = 0;
+  showToast();
+}
+function showToast() {
+  const [q] = F.asn[F.ai];
+  $('#finaleView').innerHTML = `<div class="finHead"><h2>Part 2: Fact-check the toasts 🥂</h2>
+    <p class="muted" style="margin:4px 0 0">The best man raises a glass… is what he says always, sometimes or never true?</p></div>
+    <div class="asn"><div class="toastCard">
+      <div class="small" style="color:#7a6497;font-weight:800">Toast ${F.ai + 1} of ${F.asn.length}</div>
+      <div class="q">“${q}”</div>
+      <div class="asnBtns">${['A', 'S', 'N'].map(k => `<button data-k="${k}" class="${k === 'A' ? '' : k === 'S' ? 'gold' : 'ghost'}" ${k === 'N' ? 'style="background:#2a1840;color:#fff"' : ''}>${ASN_WORD[k]}</button>`).join('')}</div>
+      <div id="toastFb"></div>
+    </div></div>`;
+  $('#finaleView').querySelectorAll('.asnBtns button').forEach(b => b.addEventListener('click', () => answerToast(b.dataset.k)));
+}
+function answerToast(k) {
+  const [, ans, why] = F.asn[F.ai], st = S.stats[4];
+  $('#finaleView').querySelectorAll('.asnBtns button').forEach(b => b.disabled = true);
+  const ok = k === ans;
+  if (ok) { st.correct++; addPoints(50); } else { st.wrong++; }
+  $('#toastFb').innerHTML = `<div class="feedback ${ok ? 'good' : 'bad'}" style="margin-top:16px;text-align:left;color:var(--paperInk)">
+    <h3>${ok ? '🥂 Cheers! +50' : `Not quite. It's ${ASN_WORD[ans].toUpperCase()} true.`}</h3><p>${why}</p>
+    <button id="nextToast">${F.ai + 1 < F.asn.length ? 'Next toast →' : 'Finish the wedding'}</button></div>`;
+  $('#nextToast').addEventListener('click', () => { F.ai++; F.ai < F.asn.length ? showToast() : endNight(); });
+  $('#nextToast').focus();
+}
+
+/* ================= Summary ================= */
+function summary() {
+  S.night = 0;
+  $('#nightLabel').textContent = 'Results';
+  let c = 0, w = 0, clues = 0, peeks = 0;
+  for (const n of [1, 2, 3, 4]) { c += S.stats[n].correct; w += S.stats[n].wrong; clues += S.stats[n].clues; peeks += S.stats[n].peeks; }
+  const acc = c + w ? Math.round(100 * c / (c + w)) : 0;
+  const rank = acc >= 90 ? 'Cupid of Quadrilaterals 💘' : acc >= 75 ? 'Master Matchmaker 💞' : acc >= 60 ? 'Rising Romance Expert 💗' : 'Matchmaker in Training 💌';
+  modal(`<h2 style="text-align:center">Your matchmaking report</h2>
+    <div class="hero">${['para', 'rect', 'rhombus', 'square'].map((k, i) => miniShape(k, 60, COLORS[i], true)).join('')}</div>
+    <div class="rank">${rank}</div>
+    <div class="statGrid">
+      <div class="stat"><b>${S.score}</b><span>total score</span></div>
+      <div class="stat"><b>${acc}%</b><span>accuracy</span></div>
+      <div class="stat"><b>${S.stats[1].correct + S.stats[2].correct}</b><span>couples matched</span></div>
+      <div class="stat"><b>${clues}</b><span>clues heard</span></div>
+    </div>
+    <table class="cheat"><thead><tr><th>Night</th><th>Points</th><th>Correct</th><th>Mistakes</th></tr></thead><tbody>
+      ${[1, 2, 3, 4].map(n => `<tr><td>${NIGHT_LABELS[n]}</td><td>${S.stats[n].points}</td><td>${S.stats[n].correct}</td><td>${S.stats[n].wrong}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="muted small">Cheat sheet peeks: ${peeks}</p>
+    <h3>Remember</h3>
+    <ul><li>Every <b>rectangle</b>, <b>rhombus</b> and <b>square</b> is a parallelogram.</li>
+    <li>A <b>square</b> is both a rectangle and a rhombus.</li>
+    <li>Rectangles: four right angles and congruent diagonals. Rhombuses: four congruent sides and perpendicular diagonals.</li></ul>`,
+    [{ label: '📋 Cheat sheet', cls: 'ghost', keep: true, fn: () => modal(cheatHTML(), [{ label: 'Back to my results', fn: summary }]) }, { label: 'Play again', fn: () => location.reload() }]);
+}
+
+/* ================= Start ================= */
+function startScreen() {
+  $('#nightLabel').textContent = '';
+  modal(`<h2 style="text-align:center">Love at First Side</h2>
+    <div class="hero">${['para', 'rect', 'rhombus', 'square'].map((k, i) => miniShape(k, 64, COLORS[i], true)).join('')}</div>
+    <p style="text-align:center"><b>You're the matchmaker</b> at the most exclusive singles mixer in town, and every guest is a quadrilateral looking for love.</p>
+    <h3>Four parts</h3>
+    <ul><li><b>Night 1: The Masquerade.</b> Masked guests drop clues. Pair up matching shapes.</li>
+    <li><b>Night 2: Picky Daters.</b> Everyone has standards. Make matches where both are happy.</li>
+    <li><b>Night 3: Gatecrashers.</b> Work the door and spot the imposters.</li>
+    <li><b>The Wedding.</b> Build the family tree and fact-check the toasts.</li></ul>
+    <p class="muted small" style="text-align:center;margin-top:14px">Jump ahead: <button class="linkish" data-n="2">Night 2</button><button class="linkish" data-n="3">Night 3</button><button class="linkish" data-n="4">Wedding</button></p>`,
+    [{ label: "Open the doors! 🎉", fn: () => nightIntro(1) }]);
+  $('#modal').querySelectorAll('.linkish').forEach(b => b.addEventListener('click', () => { closeModal(); nightIntro(+b.dataset.n); }));
+}
+setView('mixerView');
+startScreen();
+}
+</script>
+</body>
+</html>
